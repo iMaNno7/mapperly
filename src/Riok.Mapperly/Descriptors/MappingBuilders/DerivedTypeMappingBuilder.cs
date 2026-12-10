@@ -17,7 +17,7 @@ public static class DerivedTypeMappingBuilder
 
         return ctx.IsExpression
             ? new DerivedTypeIfExpressionMapping(ctx.Source, ctx.Target, derivedTypeMappings)
-            : new DerivedTypeSwitchMapping(ctx.Source, ctx.Target, derivedTypeMappings);
+            : new DerivedTypeSwitchMapping(ctx.Source, ctx.Target, derivedTypeMappings, ctx.GetExceptionContext());
     }
 
     public static IExistingTargetMapping? TryBuildExistingTargetMapping(MappingBuilderContext ctx)

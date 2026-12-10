@@ -1,9 +1,141 @@
+using System.IO;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Riok.Mapperly.Diagnostics;
 
 namespace Riok.Mapperly.Tests.Mapping;
 
 public class DerivedTypeTest
 {
+    [Fact]
+    public void ShouldEmitOneExceptionHelperForDerivedTypeMappings()
+    {
+        var source = TestSourceBuilder.MapperWithBodyAndTypes(
+            """
+            [MapDerivedType<A1, B1>]
+            [MapDerivedType<A2, B2>]
+            public partial B Map(A source);
+
+            [MapDerivedType<A3, B3>]
+            [MapDerivedType<A4, B4>]
+            public partial B Map2(A source);
+
+            private void ThrowMappingException() { }
+            """,
+            "public abstract class A;",
+            "public abstract class B;",
+            "public class A1 : A;",
+            "public class A2 : A;",
+            "public class A3 : A;",
+            "public class A4 : A;",
+            "public class B1 : B;",
+            "public class B2 : B;",
+            "public class B3 : B;",
+            "public class B4 : B;"
+        );
+
+        var result = TestHelper.GenerateMapper(source);
+
+        result.Should().HaveMethods("ThrowMappingException1").HaveMethodCount(7);
+    }
+
+    [Fact]
+    public void ShouldNotEmitExceptionHelperForSimpleMapping()
+    {
+        var source = TestSourceBuilder.MapperWithBody("public partial int Map(int source);");
+
+        var result = TestHelper.GenerateMapper(source);
+
+        result.Should().HaveOnlyMethods("Map");
+    }
+
+    [Fact]
+    public void ExceptionHelperShouldCompileWhenGetTypeReturnsRefLikeType()
+    {
+        const string source = """
+            using System;
+            using Riok.Mapperly.Abstractions;
+
+            [Mapper]
+            public partial class Mapper
+            {
+                [MapDerivedType(typeof(SourceDerived), typeof(TargetDerived))]
+                public partial TargetBase Map(SourceBase source);
+            }
+
+            public abstract class SourceBase { public new ReadOnlySpan<char> GetType() => new[] { 'x' }; }
+            public sealed class SourceDerived : SourceBase { }
+            public abstract class TargetBase { }
+            public sealed class TargetDerived : TargetBase { }
+            """;
+
+        AssertGeneratedSourceCompiles(source);
+    }
+
+    [Fact]
+    public void ExceptionHelperShouldNotRequireRuntimeBinderForDynamicGetType()
+    {
+        const string source = """
+            using Riok.Mapperly.Abstractions;
+
+            [Mapper]
+            public partial class Mapper
+            {
+                [MapDerivedType(typeof(SourceDerived), typeof(TargetDerived))]
+                public partial TargetBase Map(SourceBase source);
+            }
+
+            public abstract class SourceBase { public new dynamic GetType() => "source"; }
+            public sealed class SourceDerived : SourceBase { }
+            public abstract class TargetBase { }
+            public sealed class TargetDerived : TargetBase { }
+            """;
+
+        var compilation = TestHelper.BuildCompilation(source);
+        var runtimeBinderReferences = compilation
+            .References.Where(x => x.Display?.EndsWith("Microsoft.CSharp.dll", StringComparison.OrdinalIgnoreCase) == true)
+            .ToArray();
+        compilation = compilation.RemoveReferences(runtimeBinderReferences);
+
+        AssertGeneratedSourceCompiles(compilation);
+    }
+
+    [Fact]
+    public void ExceptionHelperTypeParameterShouldNotShadowMapperTypeParameter()
+    {
+        var source = """
+            using Riok.Mapperly.Abstractions;
+
+            public abstract class A { }
+            public class A1 : A { }
+            public abstract class B { }
+            public class B1 : B { }
+
+            [Mapper]
+            public partial class Mapper<TResult>
+            {
+                [MapDerivedType(typeof(A1), typeof(B1))]
+                public partial B Map(A source);
+            }
+            """;
+
+        var result = TestHelper.GenerateMapper(source);
+
+        result.Methods["ThrowMappingException"].Signature.ShouldStartWith("TResult1 ThrowMappingException(");
+    }
+
+    private static void AssertGeneratedSourceCompiles(string source) => AssertGeneratedSourceCompiles(TestHelper.BuildCompilation(source));
+
+    private static void AssertGeneratedSourceCompiles(CSharpCompilation compilation)
+    {
+        var generatedTrees = TestHelper.GenerateTracked(compilation).GetRunResult().GeneratedTrees.ToArray();
+        Assert.Single(generatedTrees);
+
+        var generatedCompilation = compilation.AddSyntaxTrees(generatedTrees);
+        var emitResult = generatedCompilation.Emit(Stream.Null);
+        Assert.True(emitResult.Success, string.Join(Environment.NewLine, emitResult.Diagnostics));
+    }
+
     [Fact]
     public Task WithAbstractBaseClassShouldWork()
     {

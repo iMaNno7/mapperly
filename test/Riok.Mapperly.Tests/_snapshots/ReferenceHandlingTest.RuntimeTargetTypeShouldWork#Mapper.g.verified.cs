@@ -10,7 +10,12 @@ public partial class Mapper
         return source switch
         {
             global::A x when destinationType.IsAssignableFrom(typeof(global::B)) => MapToB(x, refHandler),
-            _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to {destinationType} as there is no known type mapping", nameof(source)),
+            _ => ThrowMappingException<object>(
+                $"{source.GetType()}",
+                destinationType,
+                "as there is no known type mapping",
+                nameof(source)
+            ),
         };
     }
 
@@ -24,4 +29,8 @@ public partial class Mapper
         target.IntValue = source.IntValue;
         return target;
     }
+
+    [global::System.CodeDom.Compiler.GeneratedCode("Riok.Mapperly", "0.0.1.0")]
+    [global::System.Diagnostics.StackTraceHidden]
+    private static TResult ThrowMappingException<TResult>(string? sourceTypeName, object? targetType, string mappingMessage, string paramName) => throw new global::System.ArgumentException($"Cannot map {sourceTypeName} to {targetType} {mappingMessage}", paramName);
 }

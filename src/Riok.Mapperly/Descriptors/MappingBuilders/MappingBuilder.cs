@@ -4,7 +4,7 @@ using Riok.Mapperly.Symbols;
 
 namespace Riok.Mapperly.Descriptors.MappingBuilders;
 
-public class MappingBuilder(MappingCollection mappings, MapperDeclaration mapperDeclaration)
+public class MappingBuilder(MappingCollection mappings, MapperDeclaration mapperDeclaration, MapperDescriptor mapperDescriptor)
 {
     private readonly HashSet<string> _resolvedMappingNames = [];
 
@@ -41,6 +41,8 @@ public class MappingBuilder(MappingCollection mappings, MapperDeclaration mapper
 
     /// <inheritdoc cref="MappingCollection.ExistingTargetUserMappings"/>
     public IEnumerable<IExistingTargetUserMapping> ExistingTargetUserMappings => mappings.ExistingTargetUserMappings;
+
+    public ExceptionContext GetExceptionContext() => mapperDescriptor.GetExceptionContext();
 
     public INewInstanceMapping? Find(TypeMappingKey mapping, ParameterScope? scope = null) =>
         mappings.FindNewInstanceMapping(mapping, scope);

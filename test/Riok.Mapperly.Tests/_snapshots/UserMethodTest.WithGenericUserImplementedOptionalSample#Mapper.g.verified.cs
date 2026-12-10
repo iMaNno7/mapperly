@@ -21,7 +21,12 @@ public partial class Mapper
         {
             global::Document x when typeof(TTarget).IsAssignableFrom(typeof(global::DocumentDto)) => (TTarget)(object)MapDocument(x),
             global::User x when typeof(TTarget).IsAssignableFrom(typeof(global::UserDto)) => (TTarget)(object)MapUser(x),
-            _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to {typeof(TTarget)} as there is no known type mapping", nameof(source)),
+            _ => ThrowMappingException<TTarget>(
+                $"{source.GetType()}",
+                typeof(TTarget),
+                "as there is no known type mapping",
+                nameof(source)
+            ),
         };
     }
 
@@ -31,4 +36,8 @@ public partial class Mapper
         var target = new global::UserDto(source.Name);
         return target;
     }
+
+    [global::System.CodeDom.Compiler.GeneratedCode("Riok.Mapperly", "0.0.1.0")]
+    [global::System.Diagnostics.StackTraceHidden]
+    private static TResult ThrowMappingException<TResult>(string? sourceTypeName, object? targetType, string mappingMessage, string paramName) => throw new global::System.ArgumentException($"Cannot map {sourceTypeName} to {targetType} {mappingMessage}", paramName);
 }

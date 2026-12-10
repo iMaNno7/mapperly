@@ -31,7 +31,12 @@ public class GenericDerivedTypeTest
                 {
                     global::Base x when typeof(global::BaseDto).IsAssignableFrom(typeof(TTarget)) => (TTarget)(object)MapDerivedTypes(x),
                     null => throw new global::System.ArgumentNullException(nameof(source)),
-                    _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to {typeof(TTarget)} as there is no known type mapping", nameof(source)),
+                    _ => ThrowMappingException<TTarget>(
+                        $"{source.GetType()}",
+                        typeof(TTarget),
+                        "as there is no known type mapping",
+                        nameof(source)
+                    ),
                 };
                 """
             );
@@ -60,7 +65,12 @@ public class GenericDerivedTypeTest
                 {
                     global::A x when typeof(TTarget).IsAssignableFrom(typeof(global::B)) => (TTarget)(object)MapToB(x),
                     global::C x when typeof(TTarget).IsAssignableFrom(typeof(global::D)) => (TTarget)(object)MapToD(x),
-                    _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to {typeof(TTarget)} as there is no known type mapping", nameof(source)),
+                    _ => ThrowMappingException<TTarget>(
+                        $"{source.GetType()}",
+                        typeof(TTarget),
+                        "as there is no known type mapping",
+                        nameof(source)
+                    ),
                 };
                 """
             );
@@ -94,7 +104,12 @@ public class GenericDerivedTypeTest
                 return source switch
                 {
                     global::A x when typeof(TTarget).IsAssignableFrom(typeof(global::B)) => (TTarget)(object)MapToB(x),
-                    _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to {typeof(TTarget)} as there is no known type mapping", nameof(source)),
+                    _ => ThrowMappingException<TTarget>(
+                        $"{source.GetType()}",
+                        typeof(TTarget),
+                        "as there is no known type mapping",
+                        nameof(source)
+                    ),
                 };
                 """
             );

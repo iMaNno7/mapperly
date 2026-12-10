@@ -707,7 +707,12 @@ namespace Riok.Mapperly.IntegrationTests.Mapper
             {
                 string x => ParseableInt(x),
                 int x => x.ToString(),
-                _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to object as there is no known derived type mapping", nameof(source)),
+                _ => ThrowMappingException<object>(
+                    $"{source.GetType()}",
+                    "object",
+                    "as there is no known derived type mapping",
+                    nameof(source)
+                ),
             };
         }
 
@@ -734,7 +739,12 @@ namespace Riok.Mapperly.IntegrationTests.Mapper
                 global::System.Collections.Generic.IReadOnlyCollection<global::System.Collections.Generic.IReadOnlyList<global::System.Collections.Generic.IReadOnlyCollection<string>>> x when targetType.IsAssignableFrom(typeof(global::System.Collections.Generic.IReadOnlyList<global::System.Collections.Generic.IReadOnlyList<global::System.Collections.Generic.IReadOnlyCollection<int>>>)) => MapNestedLists(x),
                 global::System.Collections.Generic.IEnumerable<global::Riok.Mapperly.IntegrationTests.Models.TestObject> x when targetType.IsAssignableFrom(typeof(global::System.Collections.Generic.IEnumerable<global::Riok.Mapperly.IntegrationTests.Dto.TestObjectDto>)) => MapAllDtos(x),
                 object x when typeof(object).IsAssignableFrom(targetType) => DerivedTypes(x),
-                _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to {targetType} as there is no known type mapping", nameof(source)),
+                _ => ThrowMappingException<object>(
+                    $"{source.GetType()}",
+                    targetType,
+                    "as there is no known type mapping",
+                    nameof(source)
+                ),
             };
         }
 
@@ -762,7 +772,12 @@ namespace Riok.Mapperly.IntegrationTests.Mapper
                 global::System.Collections.Generic.IEnumerable<global::Riok.Mapperly.IntegrationTests.Models.TestObject> x when targetType.IsAssignableFrom(typeof(global::System.Collections.Generic.IEnumerable<global::Riok.Mapperly.IntegrationTests.Dto.TestObjectDto>)) => MapAllDtos(x),
                 object x when typeof(object).IsAssignableFrom(targetType) => DerivedTypes(x),
                 null => default,
-                _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to {targetType} as there is no known type mapping", nameof(source)),
+                _ => ThrowMappingException<object?>(
+                    $"{source.GetType()}",
+                    targetType,
+                    "as there is no known type mapping",
+                    nameof(source)
+                ),
             };
         }
 
@@ -790,7 +805,12 @@ namespace Riok.Mapperly.IntegrationTests.Mapper
                 global::System.Collections.Generic.IEnumerable<global::Riok.Mapperly.IntegrationTests.Models.TestObject> x when typeof(TTarget).IsAssignableFrom(typeof(global::System.Collections.Generic.IEnumerable<global::Riok.Mapperly.IntegrationTests.Dto.TestObjectDto>)) => (TTarget)(object)MapAllDtos(x),
                 object x when typeof(object).IsAssignableFrom(typeof(TTarget)) => (TTarget)(object)DerivedTypes(x),
                 null => throw new global::System.ArgumentNullException(nameof(source)),
-                _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to {typeof(TTarget)} as there is no known type mapping", nameof(source)),
+                _ => ThrowMappingException<TTarget>(
+                    $"{source.GetType()}",
+                    typeof(TTarget),
+                    "as there is no known type mapping",
+                    nameof(source)
+                ),
             };
         }
 
@@ -1229,5 +1249,8 @@ namespace Riok.Mapperly.IntegrationTests.Mapper
             target.BaseIntValue = DirectInt(source.BaseIntValue);
             return target;
         }
+
+        [global::System.CodeDom.Compiler.GeneratedCode("Riok.Mapperly", "0.0.1.0")]
+        private static TResult ThrowMappingException<TResult>(string? sourceTypeName, object? targetType, string mappingMessage, string paramName) => throw new global::System.ArgumentException($"Cannot map {sourceTypeName} to {targetType} {mappingMessage}", paramName);
     }
 }

@@ -17,6 +17,7 @@ public class UserDefinedNewInstanceRuntimeTargetTypeParameterMapping(
     ITypeSymbol targetType,
     NullFallbackValue? nullArm,
     ITypeSymbol objectType,
+    ExceptionContext exceptionContext,
     bool noExpressionInlining
 )
     : UserDefinedNewInstanceRuntimeTargetTypeMapping(
@@ -27,6 +28,7 @@ public class UserDefinedNewInstanceRuntimeTargetTypeParameterMapping(
         enableReferenceHandling,
         nullArm,
         objectType,
+        exceptionContext,
         noExpressionInlining
     )
 {

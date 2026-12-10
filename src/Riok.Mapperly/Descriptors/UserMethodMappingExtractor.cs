@@ -443,6 +443,7 @@ public static class UserMethodMappingExtractor
             ctx.Configuration.Mapper.UseReferenceHandling,
             GetTypeSwitchNullArm(targetType, parameters),
             ctx.Compilation.ObjectType.WithNullableAnnotation(NullableAnnotation.NotAnnotated),
+            ctx.GetExceptionContext(),
             noExpressionInlining
         );
     }
@@ -471,6 +472,7 @@ public static class UserMethodMappingExtractor
             targetType,
             GetTypeSwitchNullArm(targetType, runtimeTargetTypeParams),
             ctx.Compilation.ObjectType.WithNullableAnnotation(NullableAnnotation.NotAnnotated),
+            ctx.GetExceptionContext(),
             noExpressionInlining
         );
     }

@@ -10,7 +10,12 @@ public partial class Mapper
         {
             global::System.Collections.Generic.IReadOnlyCollection<global::C> x when typeof(global::System.Collections.Generic.IEnumerable<TTarget>).IsAssignableFrom(typeof(global::System.Collections.Generic.List<global::D>)) => (global::System.Collections.Generic.IEnumerable<TTarget>)(object)MapToD(x),
             global::System.Collections.Generic.IEnumerable<global::A> x when typeof(global::System.Collections.Generic.IEnumerable<TTarget>).IsAssignableFrom(typeof(global::System.Collections.Generic.IEnumerable<global::B>)) => (global::System.Collections.Generic.IEnumerable<TTarget>)(object)MapToB(x),
-            _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to {typeof(global::System.Collections.Generic.IEnumerable<TTarget>)} as there is no known type mapping", nameof(source)),
+            _ => ThrowMappingException<global::System.Collections.Generic.IEnumerable<TTarget>>(
+                $"{source.GetType()}",
+                typeof(global::System.Collections.Generic.IEnumerable<TTarget>),
+                "as there is no known type mapping",
+                nameof(source)
+            ),
         };
     }
 
@@ -45,4 +50,8 @@ public partial class Mapper
         var target = new global::D(source.Value1);
         return target;
     }
+
+    [global::System.CodeDom.Compiler.GeneratedCode("Riok.Mapperly", "0.0.1.0")]
+    [global::System.Diagnostics.StackTraceHidden]
+    private static TResult ThrowMappingException<TResult>(string? sourceTypeName, object? targetType, string mappingMessage, string paramName) => throw new global::System.ArgumentException($"Cannot map {sourceTypeName} to {targetType} {mappingMessage}", paramName);
 }

@@ -22,6 +22,7 @@ public class UserDefinedNewInstanceGenericTypeMapping(
     bool enableReferenceHandling,
     NullFallbackValue? nullArm,
     ITypeSymbol objectType,
+    ExceptionContext exceptionContext,
     bool noExpressionInlining
 )
     : UserDefinedNewInstanceRuntimeTargetTypeMapping(
@@ -32,6 +33,7 @@ public class UserDefinedNewInstanceGenericTypeMapping(
         enableReferenceHandling,
         nullArm,
         objectType,
+        exceptionContext,
         noExpressionInlining
     )
 {

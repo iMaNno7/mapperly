@@ -218,7 +218,12 @@ namespace Riok.Mapperly.IntegrationTests.Mapper
             {
                 global::Riok.Mapperly.IntegrationTests.Models.TestObjectProjectionTypeA x => MapToTestObjectDtoProjectionTypeA(x),
                 global::Riok.Mapperly.IntegrationTests.Models.TestObjectProjectionTypeB x => MapToTestObjectDtoProjectionTypeB(x),
-                _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to Riok.Mapperly.IntegrationTests.Dto.TestObjectDtoProjectionBaseType as there is no known derived type mapping", nameof(source)),
+                _ => ThrowMappingException<global::Riok.Mapperly.IntegrationTests.Dto.TestObjectDtoProjectionBaseType>(
+                    $"{source.GetType()}",
+                    "Riok.Mapperly.IntegrationTests.Dto.TestObjectDtoProjectionBaseType",
+                    "as there is no known derived type mapping",
+                    nameof(source)
+                ),
             };
         }
 
@@ -314,5 +319,9 @@ namespace Riok.Mapperly.IntegrationTests.Mapper
             }
             return target;
         }
+
+        [global::System.CodeDom.Compiler.GeneratedCode("Riok.Mapperly", "0.0.1.0")]
+        [global::System.Diagnostics.StackTraceHidden]
+        private static TResult ThrowMappingException<TResult>(string? sourceTypeName, object? targetType, string mappingMessage, string paramName) => throw new global::System.ArgumentException($"Cannot map {sourceTypeName} to {targetType} {mappingMessage}", paramName);
     }
 }

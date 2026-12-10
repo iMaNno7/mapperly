@@ -56,6 +56,8 @@ public class SimpleMappingBuilderContext(
 
     public WellKnownTypes Types => _compilationContext.Types;
 
+    public ExceptionContext GetExceptionContext() => MappingBuilder.GetExceptionContext();
+
     public SymbolAccessor SymbolAccessor { get; } = symbolAccessor;
 
     public GenericTypeChecker GenericTypeChecker { get; } = genericTypeChecker;

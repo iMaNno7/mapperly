@@ -10,7 +10,12 @@ public partial class Mapper
         {
             global::System.Linq.IQueryable<global::A> x when typeof(TTarget).IsAssignableFrom(typeof(global::System.Linq.IQueryable<global::B>)) => (TTarget)(object)MapToB(x),
             global::System.Linq.IQueryable<global::C> x when typeof(TTarget).IsAssignableFrom(typeof(global::System.Linq.IQueryable<global::D>)) => (TTarget)(object)MapToD(x),
-            _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to {typeof(TTarget)} as there is no known type mapping", nameof(source)),
+            _ => ThrowMappingException<TTarget>(
+                $"{source.GetType()}",
+                typeof(TTarget),
+                "as there is no known type mapping",
+                nameof(source)
+            ),
         };
     }
 
@@ -29,4 +34,8 @@ public partial class Mapper
         return global::System.Linq.Queryable.Select(source, x => new global::D(x.Value1));
 #nullable enable warnings
     }
+
+    [global::System.CodeDom.Compiler.GeneratedCode("Riok.Mapperly", "0.0.1.0")]
+    [global::System.Diagnostics.StackTraceHidden]
+    private static TResult ThrowMappingException<TResult>(string? sourceTypeName, object? targetType, string mappingMessage, string paramName) => throw new global::System.ArgumentException($"Cannot map {sourceTypeName} to {targetType} {mappingMessage}", paramName);
 }

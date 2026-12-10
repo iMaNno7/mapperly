@@ -43,7 +43,13 @@ public class DescriptorBuilder
     )
     {
         var supportedFeatures = SupportedFeatures.Build(compilationContext.Types, symbolAccessor, compilationContext.ParseLanguageVersion);
-        _mapperDescriptor = new MapperDescriptor(mapperDeclaration, _methodNameBuilder, supportedFeatures);
+        _mapperDescriptor = new MapperDescriptor(
+            mapperDeclaration,
+            _methodNameBuilder,
+            supportedFeatures,
+            compilationContext.Types,
+            symbolAccessor
+        );
         _symbolAccessor = symbolAccessor;
         _attributeAccessor = attributeDataAccessor;
 
@@ -74,7 +80,7 @@ public class DescriptorBuilder
             _attributeAccessor,
             _unsafeAccessorContext,
             _diagnostics,
-            new MappingBuilder(_mappings, mapperDeclaration),
+            new MappingBuilder(_mappings, mapperDeclaration, _mapperDescriptor),
             new ExistingTargetMappingBuilder(_mappings, mapperDeclaration),
             _inlineMappings,
             mapperDeclaration.Syntax.GetLocation()

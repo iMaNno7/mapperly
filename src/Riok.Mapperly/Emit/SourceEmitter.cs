@@ -66,6 +66,12 @@ public static class SourceEmitter
             cancellationToken.ThrowIfCancellationRequested();
             yield return mapping.BuildMethod(ctx);
         }
+
+        if (descriptor.BuildExceptionHelper(ctx.SyntaxFactory) is { } helper)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            yield return helper;
+        }
     }
 
     private static MemberDeclarationSyntax WrapInClassesAsNeeded(

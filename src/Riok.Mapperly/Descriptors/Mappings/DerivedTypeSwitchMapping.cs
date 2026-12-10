@@ -11,21 +11,27 @@ namespace Riok.Mapperly.Descriptors.Mappings;
 /// A derived type mapping maps one base type or interface to another
 /// by implementing a type switch over known types and performs the provided mapping for each type.
 /// </summary>
-public class DerivedTypeSwitchMapping(ITypeSymbol sourceType, ITypeSymbol targetType, IReadOnlyCollection<INewInstanceMapping> typeMappings)
-    : NewInstanceMethodMapping(sourceType, targetType)
+public class DerivedTypeSwitchMapping(
+    ITypeSymbol sourceType,
+    ITypeSymbol targetType,
+    IReadOnlyCollection<INewInstanceMapping> typeMappings,
+    ExceptionContext exceptionContext
+) : NewInstanceMethodMapping(sourceType, targetType)
 {
     private const string GetTypeMethodName = nameof(GetType);
 
     public override IEnumerable<StatementSyntax> BuildBody(TypeMappingBuildContext ctx)
     {
-        // _ => throw new ArgumentException(msg, nameof(ctx.Source)),
+        // _ => ThrowMappingException<TargetType>(source.GetType(), targetTypeName, message, nameof(source)),
         var sourceTypeExpr = ctx.SyntaxFactory.Invocation(MemberAccess(ctx.Source, GetTypeMethodName));
         var fallbackArm = SwitchArm(
             DiscardPattern(),
-            ThrowArgumentExpression(
-                InterpolatedString(
-                    $"Cannot map {sourceTypeExpr} to {TargetType.ToDisplayString()} as there is no known derived type mapping"
-                ),
+            exceptionContext.BuildNewInstanceFallback(
+                ctx.SyntaxFactory.AddIndentation(),
+                TargetType,
+                sourceTypeExpr,
+                StringLiteral(TargetType.ToDisplayString()),
+                "as there is no known derived type mapping",
                 ctx.Source
             )
         );

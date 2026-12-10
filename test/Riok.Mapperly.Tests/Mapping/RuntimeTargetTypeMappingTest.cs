@@ -1,7 +1,38 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+
 namespace Riok.Mapperly.Tests.Mapping;
 
 public class RuntimeTargetTypeMappingTest
 {
+    [Fact]
+    public void RuntimeTargetMappingToPointerShouldCompileWithoutThrowHelper()
+    {
+        const string source = """
+            using System;
+            using Riok.Mapperly.Abstractions;
+
+            [Mapper]
+            public static unsafe partial class PointerMapper
+            {
+                public static partial int* Map(object source, Type targetType);
+
+                private static int* MapArray(int[] source) => null;
+            }
+            """;
+        var compilation = TestHelper.BuildCompilation(source);
+        compilation = compilation.WithOptions(((CSharpCompilationOptions)compilation.Options).WithAllowUnsafe(true));
+
+        var generatedTrees = TestHelper.GenerateTracked(compilation).GetRunResult().GeneratedTrees.ToArray();
+        Assert.Single(generatedTrees);
+        var generatedSource = generatedTrees[0].ToString();
+        Assert.Contains("throw new global::System.ArgumentException", generatedSource);
+        Assert.DoesNotContain("ThrowMappingException", generatedSource);
+
+        var generatedCompilation = compilation.AddSyntaxTrees(generatedTrees);
+        Assert.Empty(generatedCompilation.GetDiagnostics().Where(x => x.Severity == DiagnosticSeverity.Error));
+    }
+
     [Fact]
     public Task WithNullableObjectSourceAndTargetTypeShouldIncludeNullables()
     {
@@ -66,7 +97,12 @@ public class RuntimeTargetTypeMappingTest
                 return source switch
                 {
                     global::A x when targetType.IsAssignableFrom(typeof(global::B)) => MapToB(x),
-                    _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to {targetType} as there is no known type mapping", nameof(source)),
+                    _ => ThrowMappingException<object>(
+                        $"{source.GetType()}",
+                        targetType,
+                        "as there is no known type mapping",
+                        nameof(source)
+                    ),
                 };
                 """
             );
@@ -99,7 +135,12 @@ public class RuntimeTargetTypeMappingTest
                 return source switch
                 {
                     global::A x when targetType.IsAssignableFrom(typeof(global::B)) => MapToB(x),
-                    _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to {targetType} as there is no known type mapping", nameof(source)),
+                    _ => ThrowMappingException<global::Base1Target>(
+                        $"{source.GetType()}",
+                        targetType,
+                        "as there is no known type mapping",
+                        nameof(source)
+                    ),
                 };
                 """
             );
@@ -134,7 +175,12 @@ public class RuntimeTargetTypeMappingTest
                     global::B x when targetType.IsAssignableFrom(typeof(global::C)) => MapBToC(x),
                     global::Base2 x when targetType.IsAssignableFrom(typeof(global::C)) => MapB2ToC(x),
                     global::Base1 x when targetType.IsAssignableFrom(typeof(global::C)) => MapB1ToC(x),
-                    _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to {targetType} as there is no known type mapping", nameof(source)),
+                    _ => ThrowMappingException<object>(
+                        $"{source.GetType()}",
+                        targetType,
+                        "as there is no known type mapping",
+                        nameof(source)
+                    ),
                 };
                 """
             );
@@ -166,7 +212,12 @@ public class RuntimeTargetTypeMappingTest
                 return source switch
                 {
                     global::Base x when typeof(global::BaseDto).IsAssignableFrom(targetType) => MapDerivedTypes(x),
-                    _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to {targetType} as there is no known type mapping", nameof(source)),
+                    _ => ThrowMappingException<object>(
+                        $"{source.GetType()}",
+                        targetType,
+                        "as there is no known type mapping",
+                        nameof(source)
+                    ),
                 };
                 """
             );
@@ -198,7 +249,12 @@ public class RuntimeTargetTypeMappingTest
                 return source switch
                 {
                     global::Base x when typeof(global::BaseDto).IsAssignableFrom(targetType) => MapDerivedTypes(x),
-                    _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to {targetType} as there is no known type mapping", nameof(source)),
+                    _ => ThrowMappingException<object>(
+                        $"{source.GetType()}",
+                        targetType,
+                        "as there is no known type mapping",
+                        nameof(source)
+                    ),
                 };
                 """
             );
@@ -233,7 +289,12 @@ public class RuntimeTargetTypeMappingTest
                     global::A x when targetType.IsAssignableFrom(typeof(global::D)) => MapToD(x),
                     global::C x when targetType.IsAssignableFrom(typeof(global::B)) => MapToB1(x),
                     global::C x when targetType.IsAssignableFrom(typeof(global::D)) => MapToD1(x),
-                    _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to {targetType} as there is no known type mapping", nameof(source)),
+                    _ => ThrowMappingException<object>(
+                        $"{source.GetType()}",
+                        targetType,
+                        "as there is no known type mapping",
+                        nameof(source)
+                    ),
                 };
                 """
             );
@@ -265,7 +326,12 @@ public class RuntimeTargetTypeMappingTest
                 {
                     global::A x when targetType.IsAssignableFrom(typeof(global::B)) => MapToB(x),
                     global::B x when targetType.IsAssignableFrom(typeof(global::D)) => MapToD(x),
-                    _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to {targetType} as there is no known type mapping", nameof(source)),
+                    _ => ThrowMappingException<object>(
+                        $"{source.GetType()}",
+                        targetType,
+                        "as there is no known type mapping",
+                        nameof(source)
+                    ),
                 };
                 """
             );
@@ -296,7 +362,12 @@ public class RuntimeTargetTypeMappingTest
                 return source switch
                 {
                     global::A x when targetType.IsAssignableFrom(typeof(global::B)) => MapToB(x),
-                    _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to {targetType} as there is no known type mapping", nameof(source)),
+                    _ => ThrowMappingException<object>(
+                        $"{source.GetType()}",
+                        targetType,
+                        "as there is no known type mapping",
+                        nameof(source)
+                    ),
                 };
                 """
             );

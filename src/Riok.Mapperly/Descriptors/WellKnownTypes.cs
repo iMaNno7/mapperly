@@ -16,6 +16,8 @@ public class WellKnownTypes(Compilation compilation)
 
     public INamedTypeSymbol? UnsafeAccessorAttribute => TryGet("System.Runtime.CompilerServices.UnsafeAccessorAttribute");
 
+    public INamedTypeSymbol? StackTraceHiddenAttribute => TryGet("System.Diagnostics.StackTraceHiddenAttribute");
+
     public ITypeSymbol GetArrayType(ITypeSymbol type) =>
         compilation.CreateArrayTypeSymbol(type, elementNullableAnnotation: type.NullableAnnotation).NonNullable();
 

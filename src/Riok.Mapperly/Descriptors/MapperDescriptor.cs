@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Riok.Mapperly.Descriptors.Mappings;
 using Riok.Mapperly.Descriptors.UnsafeAccess;
+using Riok.Mapperly.Emit.Syntax;
 using Riok.Mapperly.Helpers;
 using Riok.Mapperly.Symbols;
 
@@ -11,11 +12,22 @@ namespace Riok.Mapperly.Descriptors;
 public class MapperDescriptor
 {
     private readonly MapperDeclaration _declaration;
+    private readonly WellKnownTypes _types;
+    private readonly SymbolAccessor _symbolAccessor;
     private readonly List<MethodMapping> _methodMappings = [];
+    private ExceptionContext? _exceptionContext;
 
-    public MapperDescriptor(MapperDeclaration declaration, UniqueNameBuilder nameBuilder, SupportedFeatures supportedFeatures)
+    public MapperDescriptor(
+        MapperDeclaration declaration,
+        UniqueNameBuilder nameBuilder,
+        SupportedFeatures supportedFeatures,
+        WellKnownTypes types,
+        SymbolAccessor symbolAccessor
+    )
     {
         _declaration = declaration;
+        _types = types;
+        _symbolAccessor = symbolAccessor;
         NameBuilder = nameBuilder;
         SupportedFeatures = supportedFeatures;
         Name = BuildName(declaration.Symbol);
@@ -31,6 +43,11 @@ public class MapperDescriptor
     public IUnsafeAccessors? UnsafeAccessors { get; set; }
 
     public SupportedFeatures SupportedFeatures { get; }
+
+    public ExceptionContext GetExceptionContext() =>
+        _exceptionContext ??= new ExceptionContext(NameBuilder, Symbol, _types, _symbolAccessor);
+
+    public MethodDeclarationSyntax? BuildExceptionHelper(SyntaxFactoryHelper syntaxFactory) => _exceptionContext?.Build(syntaxFactory);
 
     public string Name { get; }
 

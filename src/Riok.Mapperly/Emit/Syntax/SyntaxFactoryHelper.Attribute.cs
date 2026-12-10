@@ -29,6 +29,8 @@ public partial struct SyntaxFactoryHelper
         return Attribute(UnsafeAccessorName, kind, Assignment(IdentifierName(UnsafeAccessorNameArgument), StringLiteral(name)));
     }
 
+    public AttributeListSyntax StackTraceHiddenAttribute() => Attribute("global::System.Diagnostics.StackTraceHidden");
+
     private AttributeListSyntax Attribute(string name, params ExpressionSyntax[] arguments)
     {
         var args = CommaSeparatedList(arguments.Select(AttributeArgument));

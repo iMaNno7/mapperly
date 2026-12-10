@@ -21,6 +21,7 @@ public abstract class UserDefinedNewInstanceRuntimeTargetTypeMapping(
     bool enableReferenceHandling,
     NullFallbackValue? nullArm,
     ITypeSymbol objectType,
+    ExceptionContext exceptionContext,
     bool noExpressionInlining
 ) : NewInstanceMethodMapping(method, sourceParameter, referenceHandlerParameter, targetType), INewInstanceUserMapping
 {
@@ -65,12 +66,16 @@ public abstract class UserDefinedNewInstanceRuntimeTargetTypeMapping(
 
         var targetTypeExpr = BuildTargetType();
 
-        // _ => throw new ArgumentException(msg, nameof(ctx.Source)),
+        // _ => ThrowMappingException<TargetType>(source.GetType(), targetType, message, nameof(source)),
         var sourceType = ctx.SyntaxFactory.Invocation(MemberAccess(ctx.Source, GetTypeMethodName));
         var fallbackArm = SwitchArm(
             DiscardPattern(),
-            ThrowArgumentExpression(
-                InterpolatedString($"Cannot map {sourceType} to {targetTypeExpr} as there is no known type mapping"),
+            exceptionContext.BuildNewInstanceFallback(
+                ctx.SyntaxFactory.AddIndentation(),
+                TargetType,
+                sourceType,
+                targetTypeExpr,
+                "as there is no known type mapping",
                 ctx.Source
             )
         );

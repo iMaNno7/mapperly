@@ -9,7 +9,12 @@ public partial class Mapper
         return src switch
         {
             global::A x => MapToB(x),
-            _ => throw new global::System.ArgumentException($"Cannot map {src.GetType()} to BBase as there is no known derived type mapping", nameof(src)),
+            _ => ThrowMappingException<global::BBase>(
+                $"{src.GetType()}",
+                "BBase",
+                "as there is no known derived type mapping",
+                nameof(src)
+            ),
         };
     }
 
@@ -33,4 +38,8 @@ public partial class Mapper
         }
         return target;
     }
+
+    [global::System.CodeDom.Compiler.GeneratedCode("Riok.Mapperly", "0.0.1.0")]
+    [global::System.Diagnostics.StackTraceHidden]
+    private static TResult ThrowMappingException<TResult>(string? sourceTypeName, object? targetType, string mappingMessage, string paramName) => throw new global::System.ArgumentException($"Cannot map {sourceTypeName} to {targetType} {mappingMessage}", paramName);
 }

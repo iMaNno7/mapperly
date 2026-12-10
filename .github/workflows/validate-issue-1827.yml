@@ -151,7 +151,7 @@ jobs:
           repository: iMaNno7/mapperly
           ref: 08902852473114f33a2a37cd771d846bc48f5495
           path: feature
-      - run: apt-get update && apt-get install -y llvm zipmerge
+      - run: apt-get update && apt-get install -y llvm unzip zipmerge
       - run: rm global.json baseline/global.json feature/global.json
       - run: cp benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs baseline/benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs
       - run: cp benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs feature/benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs
@@ -162,6 +162,8 @@ jobs:
             (cd "$checkout" && RELEASE_VERSION="0.0.1-dev.${GITHUB_RUN_ID}.${checkout}" ./build/package.sh)
             mkdir -p "$checkout/nuget-feed"
             cp "$checkout"/artifacts/Riok.Mapperly.*.nupkg "$checkout/nuget-feed/"
+            mkdir -p "$checkout/mapperly-package"
+            unzip -q "$checkout"/nuget-feed/Riok.Mapperly.*.nupkg -d "$checkout/mapperly-package"
             cat > "$checkout/NuGet.Config" <<'EOF'
           <configuration>
             <packageSources>
@@ -179,8 +181,8 @@ jobs:
               <ProjectReference Include="..\\..\\src\\Riok.Mapperly\\Riok.Mapperly.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
               <ProjectReference Include="..\\..\\src\\Riok.Mapperly.Abstractions\\Riok.Mapperly.Abstractions.csproj" />'''
           new = '''    <ProjectReference Include="..\\..\\src\\Riok.Mapperly\\Riok.Mapperly.csproj" />
-              <PackageReference Include="Riok.Mapperly" Version="$(MapperlyNugetPackageVersion)" IncludeAssets="analyzers;build" />
-              <ProjectReference Include="..\\..\\src\\Riok.Mapperly.Abstractions\\Riok.Mapperly.Abstractions.csproj" />'''
+              <ProjectReference Include="..\\..\\src\\Riok.Mapperly.Abstractions\\Riok.Mapperly.Abstractions.csproj" />
+              <Analyzer Include="..\\..\\mapperly-package\\analyzers\\roslyn5.0\\dotnet\\cs\\Riok.Mapperly.dll" />'''
           for checkout in ("baseline", "feature"):
               project = Path(checkout) / "benchmarks/Riok.Mapperly.Benchmarks/Riok.Mapperly.Benchmarks.csproj"
               contents = project.read_text()

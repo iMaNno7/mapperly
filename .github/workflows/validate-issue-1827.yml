@@ -150,7 +150,7 @@ jobs:
           ref: 08902852473114f33a2a37cd771d846bc48f5495
           path: feature
       - run: apt-get update && apt-get install -y llvm
-      - run: rm baseline/global.json feature/global.json
+      - run: rm global.json baseline/global.json feature/global.json
       - run: cp benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs baseline/benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs
       - run: cp benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs feature/benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs
       - run: dotnet --info

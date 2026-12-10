@@ -137,6 +137,8 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/dotnet/sdk:10.0
+    env:
+      MapperlyIntegrationTestsTargetFramework: net10.0
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
@@ -167,6 +169,30 @@ jobs:
         working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
       - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*ExceptionThrowBenchmarks*'
         working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
+      - run: |
+          python3 - <<'PY'
+          import csv
+          from pathlib import Path
+
+          expected = {
+              "MapDerivedType",
+              "MapMultipleDerivedTypes",
+              "UpdateMultipleDerivedTypes",
+              "MapSimple",
+              "ThrowUnsupportedDerivedType",
+              "ThrowUnsupportedExistingTargetDerivedType",
+          }
+          for checkout in ("baseline", "feature"):
+              report = (
+                  Path(checkout)
+                  / "benchmarks/Riok.Mapperly.Benchmarks/artifacts/exception-throw/results/Riok.Mapperly.Benchmarks.ExceptionThrowBenchmarks-report.csv"
+              )
+              rows = list(csv.DictReader(report.open()))
+              actual = {row["Method"] for row in rows}
+              if actual != expected or any(row["Mean"] == "NA" for row in rows):
+                  raise SystemExit(f"{checkout} benchmark report is incomplete: {actual}")
+              print(f"{checkout}: {len(rows)} benchmark methods produced measurements")
+          PY
       - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*SourceGeneratorBenchmarks*' --exporters json
         working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
       - uses: actions/upload-artifact@v7

@@ -153,15 +153,17 @@ jobs:
       - run: rm global.json baseline/global.json feature/global.json
       - run: cp benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs baseline/benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs
       - run: cp benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs feature/benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs
+      - run: |
+          sed -i 's#<TargetFramework>net11.0</TargetFramework>#<TargetFramework>net10.0</TargetFramework>#' baseline/Directory.Build.props feature/Directory.Build.props
       - run: dotnet --info
         working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
-      - run: dotnet build --configuration Release -p:TargetFramework=net10.0 -p:MapperlyIntegrationTestsTargetFramework=net10.0
+      - run: dotnet build --configuration Release -p:MapperlyIntegrationTestsTargetFramework=net10.0
         working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
       - run: dotnet artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*ExceptionThrowBenchmarks*'
         working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
       - run: dotnet artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*SourceGeneratorBenchmarks*' --exporters json
         working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
-      - run: dotnet build --configuration Release -p:TargetFramework=net10.0 -p:MapperlyIntegrationTestsTargetFramework=net10.0
+      - run: dotnet build --configuration Release -p:MapperlyIntegrationTestsTargetFramework=net10.0
         working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
       - run: dotnet artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*ExceptionThrowBenchmarks*'
         working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks

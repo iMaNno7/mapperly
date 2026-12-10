@@ -1,0 +1,172 @@
+name: issue-1827-validation
+
+on:
+  push:
+    branches:
+      - validation/perf-extract-exception-throw-helpers
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
+  DOTNET_NOLOGO: true
+
+jobs:
+  cross-platform:
+    name: ${{ matrix.os }} build and tests
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 6942d879a56283416260b7b1c0a115c5f0ffabc4
+      - uses: actions/setup-dotnet@v6
+      - run: dotnet build /p:TreatWarningsAsErrors=true
+      - run: dotnet test --no-build
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 6942d879a56283416260b7b1c0a115c5f0ffabc4
+      - uses: actions/setup-dotnet@v6
+      - run: dotnet tool restore
+      - run: dotnet csharpier check .
+      - run: dotnet format style --verify-no-changes
+      - run: dotnet format analyzers --verify-no-changes
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 6942d879a56283416260b7b1c0a115c5f0ffabc4
+      - run: sudo apt-get update && sudo apt-get install -y zipmerge
+      - uses: actions/setup-dotnet@v6
+      - run: dotnet tool restore
+      - run: RELEASE_VERSION="0.0.1-dev.$GITHUB_RUN_ID" ./build/package.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mapperly-nupkg
+          path: artifacts/*.nupkg
+
+  validate-package:
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 6942d879a56283416260b7b1c0a115c5f0ffabc4
+      - uses: actions/setup-dotnet@v6
+      - run: dotnet tool restore
+      - uses: actions/download-artifact@v8
+        with:
+          name: mapperly-nupkg
+          path: artifacts
+      - run: dotnet meziantou.validate-nuget-package ./artifacts/*.nupkg
+
+  integration:
+    needs: package
+    runs-on: ubuntu-latest
+    container:
+      image: alpine:3.23
+    strategy:
+      fail-fast: false
+      matrix:
+        dotnet:
+          - '10.0'
+          - '11.0'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 6942d879a56283416260b7b1c0a115c5f0ffabc4
+      - run: apk add --no-cache bash icu-libs krb5-libs libgcc libintl libssl3 libstdc++ zlib
+      - run: rm global.json
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ matrix.dotnet }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: mapperly-nupkg
+          path: artifacts
+      - run: dotnet nuget add source "$(pwd)/artifacts"
+      - run: >-
+          dotnet build
+          -f net${{ matrix.dotnet }}
+          -p:MapperlyIntegrationTestsTargetFramework=net${{ matrix.dotnet }}
+          -p:MapperlyNugetPackageVersion="0.0.1-dev.$GITHUB_RUN_ID"
+        working-directory: ./test/Riok.Mapperly.IntegrationTests
+      - run: dotnet test --no-build -f net${{ matrix.dotnet }}
+        working-directory: ./test/Riok.Mapperly.IntegrationTests
+
+  integration-net48:
+    needs: package
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 6942d879a56283416260b7b1c0a115c5f0ffabc4
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.1xx'
+      - run: |
+          '{"sdk":{"version":"8.0.100","rollForward":"latestPatch"}}' | Set-Content global.json
+      - uses: actions/download-artifact@v8
+        with:
+          name: mapperly-nupkg
+          path: artifacts
+      - run: dotnet nuget add source "$(Get-Location)/artifacts"
+      - run: >-
+          dotnet build
+          -f net48
+          -p:MapperlyIntegrationTestsTargetFramework=net48
+          -p:MapperlyNugetPackageVersion=0.0.1-dev.$env:GITHUB_RUN_ID
+        working-directory: ./test/Riok.Mapperly.IntegrationTests
+      - run: dotnet test --no-build -f net48
+        working-directory: ./test/Riok.Mapperly.IntegrationTests
+
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: riok/mapperly
+          ref: 470be04eb121b980fc6b4195ce05cd0373ed3e66
+          path: baseline
+      - uses: actions/checkout@v7
+        with:
+          repository: iMaNno7/mapperly
+          ref: 6942d879a56283416260b7b1c0a115c5f0ffabc4
+          path: feature
+      - uses: actions/setup-dotnet@v6
+      - run: sudo apt-get update && sudo apt-get install -y llvm
+      - run: cp benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs baseline/benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs
+      - run: cp benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs feature/benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs
+      - run: dotnet run --configuration Release --filter '*ExceptionThrowBenchmarks*'
+        working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
+      - run: dotnet run --configuration Release --filter '*SourceGeneratorBenchmarks*' --exporters json
+        working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
+      - run: dotnet run --configuration Release --filter '*ExceptionThrowBenchmarks*'
+        working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
+      - run: dotnet run --configuration Release --filter '*SourceGeneratorBenchmarks*' --exporters json
+        working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: issue-1827-benchmark-reports
+          path: |
+            baseline/benchmarks/Riok.Mapperly.Benchmarks/artifacts/**
+            baseline/benchmarks/Riok.Mapperly.Benchmarks/BenchmarkDotNet.Artifacts/**
+            feature/benchmarks/Riok.Mapperly.Benchmarks/artifacts/**
+            feature/benchmarks/Riok.Mapperly.Benchmarks/BenchmarkDotNet.Artifacts/**
+          if-no-files-found: warn
+          retention-days: 14

@@ -155,13 +155,17 @@ jobs:
       - run: cp benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs feature/benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs
       - run: dotnet --info
         working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
-      - run: dotnet run --configuration Release -p:TargetFramework=net10.0 -p:MapperlyIntegrationTestsTargetFramework=net10.0 --filter '*ExceptionThrowBenchmarks*'
+      - run: dotnet build --configuration Release -p:TargetFramework=net10.0 -p:MapperlyIntegrationTestsTargetFramework=net10.0
         working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
-      - run: dotnet run --configuration Release -p:TargetFramework=net10.0 -p:MapperlyIntegrationTestsTargetFramework=net10.0 --filter '*SourceGeneratorBenchmarks*' --exporters json
+      - run: dotnet artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*ExceptionThrowBenchmarks*'
         working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
-      - run: dotnet run --configuration Release -p:TargetFramework=net10.0 -p:MapperlyIntegrationTestsTargetFramework=net10.0 --filter '*ExceptionThrowBenchmarks*'
+      - run: dotnet artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*SourceGeneratorBenchmarks*' --exporters json
+        working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
+      - run: dotnet build --configuration Release -p:TargetFramework=net10.0 -p:MapperlyIntegrationTestsTargetFramework=net10.0
         working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
-      - run: dotnet run --configuration Release -p:TargetFramework=net10.0 -p:MapperlyIntegrationTestsTargetFramework=net10.0 --filter '*SourceGeneratorBenchmarks*' --exporters json
+      - run: dotnet artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*ExceptionThrowBenchmarks*'
+        working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
+      - run: dotnet artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*SourceGeneratorBenchmarks*' --exporters json
         working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
       - uses: actions/upload-artifact@v7
         if: always()

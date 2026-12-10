@@ -155,13 +155,13 @@ jobs:
       - run: cp benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs feature/benchmarks/Riok.Mapperly.Benchmarks/DerivedTypeMappingBenchmarks.cs
       - run: dotnet --info
         working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
-      - run: dotnet run --configuration Release --framework net10.0 -p:MapperlyIntegrationTestsTargetFramework=net10.0 --filter '*ExceptionThrowBenchmarks*'
+      - run: dotnet run --configuration Release -p:TargetFramework=net10.0 -p:MapperlyIntegrationTestsTargetFramework=net10.0 --filter '*ExceptionThrowBenchmarks*'
         working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
-      - run: dotnet run --configuration Release --framework net10.0 -p:MapperlyIntegrationTestsTargetFramework=net10.0 --filter '*SourceGeneratorBenchmarks*' --exporters json
+      - run: dotnet run --configuration Release -p:TargetFramework=net10.0 -p:MapperlyIntegrationTestsTargetFramework=net10.0 --filter '*SourceGeneratorBenchmarks*' --exporters json
         working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
-      - run: dotnet run --configuration Release --framework net10.0 -p:MapperlyIntegrationTestsTargetFramework=net10.0 --filter '*ExceptionThrowBenchmarks*'
+      - run: dotnet run --configuration Release -p:TargetFramework=net10.0 -p:MapperlyIntegrationTestsTargetFramework=net10.0 --filter '*ExceptionThrowBenchmarks*'
         working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
-      - run: dotnet run --configuration Release --framework net10.0 -p:MapperlyIntegrationTestsTargetFramework=net10.0 --filter '*SourceGeneratorBenchmarks*' --exporters json
+      - run: dotnet run --configuration Release -p:TargetFramework=net10.0 -p:MapperlyIntegrationTestsTargetFramework=net10.0 --filter '*SourceGeneratorBenchmarks*' --exporters json
         working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
       - uses: actions/upload-artifact@v7
         if: always()

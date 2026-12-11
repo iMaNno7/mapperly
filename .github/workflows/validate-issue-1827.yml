@@ -31,6 +31,18 @@ jobs:
       - run: dotnet build /p:TreatWarningsAsErrors=true
       - run: dotnet test --no-build
 
+  macos-upstream-baseline:
+    name: macOS upstream baseline build and tests
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: riok/mapperly
+          ref: 470be04eb121b980fc6b4195ce05cd0373ed3e66
+      - uses: actions/setup-dotnet@v6
+      - run: dotnet build /p:TreatWarningsAsErrors=true
+      - run: dotnet test --no-build
+
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -200,6 +212,23 @@ jobs:
                   1,
               )
               project.write_text(contents)
+          # Keep source-generator inputs identical despite feature-only integration tests.
+          sourcegen_project = Path("feature/benchmarks/Riok.Mapperly.Benchmarks/SourceGeneratorBenchmarks.cs")
+          contents = sourcegen_project.read_text()
+          for old, new in (
+              (
+                  'private const string SampleProjectPath = "../../../samples/Riok.Mapperly.Sample/Riok.Mapperly.Sample.csproj";',
+                  'private const string SampleProjectPath = "../../../baseline/samples/Riok.Mapperly.Sample/Riok.Mapperly.Sample.csproj";',
+              ),
+              (
+                  'private const string IntegrationTestProjectPath = "../../../test/Riok.Mapperly.IntegrationTests/Riok.Mapperly.IntegrationTests.csproj";',
+                  'private const string IntegrationTestProjectPath = "../../../baseline/test/Riok.Mapperly.IntegrationTests/Riok.Mapperly.IntegrationTests.csproj";',
+              ),
+          ):
+              if old not in contents:
+                  raise SystemExit(f"Expected source-generator input path in {sourcegen_project}")
+              contents = contents.replace(old, new, 1)
+          sourcegen_project.write_text(contents)
           PY
       - run: >-
           dotnet build --configuration Release
@@ -222,14 +251,6 @@ jobs:
               raise SystemExit(f"Expected benchmark analyzer item in {project}")
           project.write_text(contents.replace(analyzer, "", 1))
           PY
-      - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*ExceptionThrowBenchmarks*'
-        env:
-          MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.baseline
-        working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
-      - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*SourceGeneratorBenchmarks*' --exporters json
-        env:
-          MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.baseline
-        working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
       - run: >-
           dotnet build --configuration Release
           -p:MapperlyIntegrationTestsTargetFramework=net10.0
@@ -251,10 +272,39 @@ jobs:
               raise SystemExit(f"Expected benchmark analyzer item in {project}")
           project.write_text(contents.replace(analyzer, "", 1))
           PY
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          for checkout in ("baseline", "feature"):
+              project = Path(checkout) / "benchmarks/Riok.Mapperly.Benchmarks"
+              assembly = Path(checkout) / "artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll"
+              sources = list((project / "generated-sources").rglob("*.cs"))
+              if not assembly.is_file() or not sources:
+                  raise SystemExit(f"Missing generated consumer output for {checkout}")
+              report = (
+                  f"Benchmark assembly: {assembly.stat().st_size} bytes\n"
+                  f"Generated C# files: {len(sources)}\n"
+                  f"Generated C# bytes: {sum(source.stat().st_size for source in sources)}\n"
+              )
+              report_path = project / "artifacts/results/issue-1827-code-size.txt"
+              report_path.parent.mkdir(parents=True, exist_ok=True)
+              report_path.write_text(report)
+              print(f"{checkout}: {report.strip().replace(chr(10), '; ')}")
+          PY
+      # Reverse the first run's baseline-first order to check runner drift.
       - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*ExceptionThrowBenchmarks*'
         env:
           MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.feature
         working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
+      - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*SourceGeneratorBenchmarks*' --exporters json
+        env:
+          MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.baseline
+        working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
+      - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*ExceptionThrowBenchmarks*'
+        env:
+          MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.baseline
+        working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
       - run: |
           python3 - <<'PY'
           import csv
@@ -278,11 +328,20 @@ jobs:
               if actual != expected or any(row["Mean"] == "NA" for row in rows):
                   raise SystemExit(f"{checkout} benchmark report is incomplete: {actual}")
               print(f"{checkout}: {len(rows)} benchmark methods produced measurements")
+              source_report = (
+                  Path(checkout)
+                  / "benchmarks/Riok.Mapperly.Benchmarks/artifacts/results/Riok.Mapperly.Benchmarks.SourceGeneratorBenchmarks-report.csv"
+              )
+              source_rows = list(csv.DictReader(source_report.open()))
+              source_methods = {row["Method"] for row in source_rows}
+              if source_methods != {"Compile", "LargeCompile"} or any(row["Mean"] == "NA" for row in source_rows):
+                  raise SystemExit(f"{checkout} source-generator report is incomplete: {source_methods}")
+              print(f"{checkout}: {len(source_rows)} source-generator methods produced measurements")
           PY
       - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*SourceGeneratorBenchmarks*' --exporters json
         env:
-          MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.feature
-        working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
+          MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.baseline
+        working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
       - uses: actions/upload-artifact@v7
         if: always()
         with:

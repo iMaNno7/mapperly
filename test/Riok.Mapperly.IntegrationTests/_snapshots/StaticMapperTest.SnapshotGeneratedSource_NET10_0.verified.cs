@@ -722,12 +722,7 @@ namespace Riok.Mapperly.IntegrationTests.Mapper
             {
                 string x => ParseableInt(x),
                 int x => x.ToString(),
-                _ => ThrowMappingException<object>(
-                    $"{source.GetType()}",
-                    "object",
-                    "as there is no known derived type mapping",
-                    nameof(source)
-                ),
+                _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to object as there is no known derived type mapping", nameof(source)),
             };
         }
 

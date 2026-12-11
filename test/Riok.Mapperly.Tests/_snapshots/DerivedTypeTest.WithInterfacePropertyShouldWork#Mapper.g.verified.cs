@@ -18,12 +18,7 @@ public partial class Mapper
         {
             global::AImpl1 x => MapToBImpl1(x),
             global::AImpl2 x => MapToBImpl2(x),
-            _ => ThrowMappingException<global::BIntf>(
-                $"{src.GetType()}",
-                "BIntf",
-                "as there is no known derived type mapping",
-                nameof(src)
-            ),
+            _ => throw new global::System.ArgumentException($"Cannot map {src.GetType()} to BIntf as there is no known derived type mapping", nameof(src)),
         };
     }
 
@@ -44,8 +39,4 @@ public partial class Mapper
         target.Value2 = source.Value2;
         return target;
     }
-
-    [global::System.CodeDom.Compiler.GeneratedCode("Riok.Mapperly", "0.0.1.0")]
-    [global::System.Diagnostics.StackTraceHidden]
-    private static TResult ThrowMappingException<TResult>(string? sourceTypeName, object? targetType, string mappingMessage, string paramName) => throw new global::System.ArgumentException($"Cannot map {sourceTypeName} to {targetType} {mappingMessage}", paramName);
 }

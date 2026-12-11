@@ -32,7 +32,8 @@ public class DerivedTypeSwitchMapping(
                 sourceTypeExpr,
                 StringLiteral(TargetType.ToDisplayString()),
                 "as there is no known derived type mapping",
-                ctx.Source
+                ctx.Source,
+                useHelper: typeMappings.Count == 1
             )
         );
 

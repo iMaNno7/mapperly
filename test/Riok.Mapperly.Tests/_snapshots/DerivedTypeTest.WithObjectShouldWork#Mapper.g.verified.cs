@@ -11,16 +11,7 @@ public partial class Mapper
             string x => int.Parse(x),
             int x => x.ToString(),
             global::System.Collections.Generic.IEnumerable<string> x => global::System.Linq.Enumerable.Select(x, x1 => int.Parse(x1)),
-            _ => ThrowMappingException<object>(
-                $"{src.GetType()}",
-                "object",
-                "as there is no known derived type mapping",
-                nameof(src)
-            ),
+            _ => throw new global::System.ArgumentException($"Cannot map {src.GetType()} to object as there is no known derived type mapping", nameof(src)),
         };
     }
-
-    [global::System.CodeDom.Compiler.GeneratedCode("Riok.Mapperly", "0.0.1.0")]
-    [global::System.Diagnostics.StackTraceHidden]
-    private static TResult ThrowMappingException<TResult>(string? sourceTypeName, object? targetType, string mappingMessage, string paramName) => throw new global::System.ArgumentException($"Cannot map {sourceTypeName} to {targetType} {mappingMessage}", paramName);
 }

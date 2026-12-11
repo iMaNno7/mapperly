@@ -36,14 +36,17 @@ public sealed class ExceptionContext
         ExpressionSyntax sourceTypeExpression,
         ExpressionSyntax targetTypeExpression,
         string mappingMessage,
-        ExpressionSyntax source
+        ExpressionSyntax source,
+        bool useHelper = true
     )
     {
-        if (!CanUseGenericResultType(resultType))
+        if (!useHelper || !CanUseGenericResultType(resultType))
         {
-            var message = SyntaxFactoryHelper.InterpolatedString(
-                $"Cannot map {sourceTypeExpression} to {targetTypeExpression} {mappingMessage}"
-            );
+            object targetType =
+                targetTypeExpression is LiteralExpressionSyntax literal && literal.IsKind(SyntaxKind.StringLiteralExpression)
+                    ? literal.Token.ValueText
+                    : targetTypeExpression;
+            var message = SyntaxFactoryHelper.InterpolatedString($"Cannot map {sourceTypeExpression} to {targetType} {mappingMessage}");
             return SyntaxFactoryHelper.ThrowArgumentExpression(message, source);
         }
 

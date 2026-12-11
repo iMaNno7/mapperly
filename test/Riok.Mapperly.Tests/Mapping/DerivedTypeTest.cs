@@ -12,12 +12,14 @@ public class DerivedTypeTest
         var source = TestSourceBuilder.MapperWithBodyAndTypes(
             """
             [MapDerivedType<A1, B1>]
-            [MapDerivedType<A2, B2>]
             public partial B Map(A source);
+
+            [MapDerivedType<A2, B2>]
+            public partial B Map2(A source);
 
             [MapDerivedType<A3, B3>]
             [MapDerivedType<A4, B4>]
-            public partial B Map2(A source);
+            public partial B Map3(A source);
 
             private void ThrowMappingException() { }
             """,
@@ -35,7 +37,21 @@ public class DerivedTypeTest
 
         var result = TestHelper.GenerateMapper(source);
 
-        result.Should().HaveMethods("ThrowMappingException1").HaveMethodCount(7);
+        result
+            .Should()
+            .HaveMethods("ThrowMappingException1")
+            .HaveMethodCount(8)
+            .HaveMethodBody(
+                "Map3",
+                """
+                return source switch
+                {
+                    global::A3 x => MapToB3(x),
+                    global::A4 x => MapToB4(x),
+                    _ => throw new global::System.ArgumentException($"Cannot map {source.GetType()} to B as there is no known derived type mapping", nameof(source)),
+                };
+                """
+            );
     }
 
     [Fact]

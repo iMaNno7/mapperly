@@ -310,6 +310,23 @@ jobs:
           MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.feature
         working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
       - run: |
+          mkdir -p baseline/benchmarks/Riok.Mapperly.Benchmarks/artifacts/results feature/benchmarks/Riok.Mapperly.Benchmarks/artifacts/results
+          cp baseline/benchmarks/Riok.Mapperly.Benchmarks/artifacts/results/Riok.Mapperly.Benchmarks.SourceGeneratorBenchmarks-report.csv baseline/benchmarks/Riok.Mapperly.Benchmarks/artifacts/results/sourcegen-initial.csv
+          cp feature/benchmarks/Riok.Mapperly.Benchmarks/artifacts/results/Riok.Mapperly.Benchmarks.SourceGeneratorBenchmarks-report.csv feature/benchmarks/Riok.Mapperly.Benchmarks/artifacts/results/sourcegen-initial.csv
+      # Repeat the large compilation benchmark in reverse order to check runner drift.
+      - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*LargeCompile*' --exporters json
+        env:
+          MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.feature
+        working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
+      - run: cp artifacts/results/Riok.Mapperly.Benchmarks.SourceGeneratorBenchmarks-report.csv artifacts/results/sourcegen-repeat-feature.csv
+        working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
+      - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*LargeCompile*' --exporters json
+        env:
+          MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.baseline
+        working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
+      - run: cp artifacts/results/Riok.Mapperly.Benchmarks.SourceGeneratorBenchmarks-report.csv artifacts/results/sourcegen-repeat-baseline.csv
+        working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
+      - run: |
           python3 - <<'PY'
           import csv
           from pathlib import Path
@@ -333,15 +350,23 @@ jobs:
               if actual != expected or any(row["Mean"] == "NA" for row in rows):
                   raise SystemExit(f"{checkout} benchmark report is incomplete: {actual}")
               print(f"{checkout}: {len(rows)} benchmark methods produced measurements")
-              source_report = (
-                  Path(checkout)
-                  / "benchmarks/Riok.Mapperly.Benchmarks/artifacts/results/Riok.Mapperly.Benchmarks.SourceGeneratorBenchmarks-report.csv"
-              )
+              source_report = Path(checkout) / "benchmarks/Riok.Mapperly.Benchmarks/artifacts/results/sourcegen-initial.csv"
               source_rows = list(csv.DictReader(source_report.open()))
               source_methods = {row["Method"] for row in source_rows}
               if source_methods != {"Compile", "LargeCompile"} or any(row["Mean"] == "NA" for row in source_rows):
                   raise SystemExit(f"{checkout} source-generator report is incomplete: {source_methods}")
-              print(f"{checkout}: {len(source_rows)} source-generator methods produced measurements")
+              repeat_report = (
+                  Path(checkout)
+                  / "benchmarks/Riok.Mapperly.Benchmarks/artifacts/results"
+                  / f"sourcegen-repeat-{checkout}.csv"
+              )
+              repeat_rows = list(csv.DictReader(repeat_report.open()))
+              if len(repeat_rows) != 1 or repeat_rows[0]["Method"] != "LargeCompile" or repeat_rows[0]["Mean"] == "NA":
+                  raise SystemExit(f"{checkout} source-generator repeat is incomplete")
+              print(
+                  f"{checkout}: initial {len(source_rows)} source-generator methods, "
+                  f"reverse-order LargeCompile repeat {repeat_rows[0]['Mean']}"
+              )
           PY
       - uses: actions/upload-artifact@v7
         if: always()

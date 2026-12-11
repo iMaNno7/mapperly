@@ -218,11 +218,11 @@ jobs:
           for old, new in (
               (
                   'private const string SampleProjectPath = "../../../samples/Riok.Mapperly.Sample/Riok.Mapperly.Sample.csproj";',
-                  'private const string SampleProjectPath = "../../../baseline/samples/Riok.Mapperly.Sample/Riok.Mapperly.Sample.csproj";',
+                  'private static readonly string SampleProjectPath = System.IO.Path.Combine(System.Environment.GetEnvironmentVariable("GITHUB_WORKSPACE")!, "baseline/samples/Riok.Mapperly.Sample/Riok.Mapperly.Sample.csproj");',
               ),
               (
                   'private const string IntegrationTestProjectPath = "../../../test/Riok.Mapperly.IntegrationTests/Riok.Mapperly.IntegrationTests.csproj";',
-                  'private const string IntegrationTestProjectPath = "../../../baseline/test/Riok.Mapperly.IntegrationTests/Riok.Mapperly.IntegrationTests.csproj";',
+                  'private static readonly string IntegrationTestProjectPath = System.IO.Path.Combine(System.Environment.GetEnvironmentVariable("GITHUB_WORKSPACE")!, "baseline/test/Riok.Mapperly.IntegrationTests/Riok.Mapperly.IntegrationTests.csproj");',
               ),
           ):
               if old not in contents:
@@ -305,6 +305,10 @@ jobs:
         env:
           MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.baseline
         working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
+      - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*SourceGeneratorBenchmarks*' --exporters json
+        env:
+          MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.baseline
+        working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
       - run: |
           python3 - <<'PY'
           import csv
@@ -338,10 +342,6 @@ jobs:
                   raise SystemExit(f"{checkout} source-generator report is incomplete: {source_methods}")
               print(f"{checkout}: {len(source_rows)} source-generator methods produced measurements")
           PY
-      - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*SourceGeneratorBenchmarks*' --exporters json
-        env:
-          MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.baseline
-        working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
       - uses: actions/upload-artifact@v7
         if: always()
         with:

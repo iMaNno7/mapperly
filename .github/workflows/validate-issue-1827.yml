@@ -190,12 +190,38 @@ jobs:
               contents = project.read_text()
               if old not in contents:
                   raise SystemExit(f"Expected Mapperly project references in {project}")
-              project.write_text(contents.replace(old, new, 1))
+              contents = contents.replace(old, new, 1)
+              emit_files = "<EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>"
+              if emit_files not in contents:
+                  raise SystemExit(f"Expected generated-source setting in {project}")
+              contents = contents.replace(
+                  emit_files,
+                  emit_files + "\n    <CompilerGeneratedFilesOutputPath>$(MSBuildProjectDirectory)/generated-sources</CompilerGeneratedFilesOutputPath>",
+                  1,
+              )
+              project.write_text(contents)
           PY
-      - run: dotnet build --configuration Release -p:MapperlyIntegrationTestsTargetFramework=net10.0 -p:MapperlyNugetPackageVersion="$MapperlyNugetPackageVersion"
+      - run: >-
+          dotnet build --configuration Release
+          -p:MapperlyIntegrationTestsTargetFramework=net10.0
+          -p:MapperlyNugetPackageVersion="$MapperlyNugetPackageVersion"
         env:
           MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.baseline
         working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          project = Path("baseline/benchmarks/Riok.Mapperly.Benchmarks/Riok.Mapperly.Benchmarks.csproj")
+          generated = project.parent / "generated-sources"
+          if not list(generated.rglob("*.cs")):
+              raise SystemExit(f"No generated mapper sources found in {generated}")
+          analyzer = r'    <Analyzer Include="..\..\mapperly-package\analyzers\roslyn5.0\dotnet\cs\Riok.Mapperly.dll" />'
+          contents = project.read_text()
+          if analyzer not in contents:
+              raise SystemExit(f"Expected benchmark analyzer item in {project}")
+          project.write_text(contents.replace(analyzer, "", 1))
+          PY
       - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*ExceptionThrowBenchmarks*'
         env:
           MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.baseline
@@ -204,10 +230,27 @@ jobs:
         env:
           MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.baseline
         working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
-      - run: dotnet build --configuration Release -p:MapperlyIntegrationTestsTargetFramework=net10.0 -p:MapperlyNugetPackageVersion="$MapperlyNugetPackageVersion"
+      - run: >-
+          dotnet build --configuration Release
+          -p:MapperlyIntegrationTestsTargetFramework=net10.0
+          -p:MapperlyNugetPackageVersion="$MapperlyNugetPackageVersion"
         env:
           MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.feature
         working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          project = Path("feature/benchmarks/Riok.Mapperly.Benchmarks/Riok.Mapperly.Benchmarks.csproj")
+          generated = project.parent / "generated-sources"
+          if not list(generated.rglob("*.cs")):
+              raise SystemExit(f"No generated mapper sources found in {generated}")
+          analyzer = r'    <Analyzer Include="..\..\mapperly-package\analyzers\roslyn5.0\dotnet\cs\Riok.Mapperly.dll" />'
+          contents = project.read_text()
+          if analyzer not in contents:
+              raise SystemExit(f"Expected benchmark analyzer item in {project}")
+          project.write_text(contents.replace(analyzer, "", 1))
+          PY
       - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*ExceptionThrowBenchmarks*'
         env:
           MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.feature

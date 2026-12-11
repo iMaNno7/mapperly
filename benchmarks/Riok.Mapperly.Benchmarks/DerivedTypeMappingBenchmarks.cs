@@ -14,6 +14,7 @@ public class ExceptionThrowBenchmarks
 
     private SourceBase _mappedSource = null!;
     private SourceBase _unsupportedSource = null!;
+    private MultiSourceBase _twoSource = null!;
     private MultiSourceBase _multiSource = null!;
     private MultiSourceBase _unsupportedMultiSource = null!;
     private MultiTargetBase _multiTarget = null!;
@@ -24,12 +25,14 @@ public class ExceptionThrowBenchmarks
     {
         _mappedSource = new SourceDerived { Value = 42 };
         _unsupportedSource = new SourceUnsupported();
+        _twoSource = new MultiSourceDerived2 { Value = 42, DerivedValue = 84 };
         _multiSource = new MultiSourceDerived4 { Value = 42, DerivedValue = 84 };
         _unsupportedMultiSource = new MultiSourceUnsupported { Value = 42 };
         _multiTarget = new MultiTargetDerived4();
         _simpleSource = new SimpleSource { Value = 42 };
 
         PrintIlSize(typeof(Issue1827Mapper).GetMethod(nameof(Issue1827Mapper.Map))!);
+        PrintIlSize(typeof(TwoDerivedTypeMapper).GetMethod(nameof(TwoDerivedTypeMapper.Map), [typeof(MultiSourceBase)])!);
         PrintIlSize(typeof(MultiDerivedTypeMapper).GetMethod(nameof(MultiDerivedTypeMapper.Map), [typeof(MultiSourceBase)])!);
         PrintIlSize(
             typeof(MultiDerivedTypeMapper).GetMethod(
@@ -45,6 +48,9 @@ public class ExceptionThrowBenchmarks
 
     [Benchmark(Baseline = true, Description = "MapDerivedType")]
     public TargetBase MapDerivedType() => Issue1827Mapper.Map(_mappedSource);
+
+    [Benchmark(Description = "MapTwoDerivedTypes")]
+    public MultiTargetBase MapTwoDerivedTypes() => TwoDerivedTypeMapper.Map(_twoSource);
 
     [Benchmark(Description = "MapMultipleDerivedTypes")]
     public MultiTargetBase MapMultipleDerivedTypes() => MultiDerivedTypeMapper.Map(_multiSource);
@@ -166,6 +172,14 @@ public sealed class MultiTargetDerived3 : MultiTargetBase
 public sealed class MultiTargetDerived4 : MultiTargetBase
 {
     public int DerivedValue { get; set; }
+}
+
+[Mapper]
+public static partial class TwoDerivedTypeMapper
+{
+    [MapDerivedType<MultiSourceDerived1, MultiTargetDerived1>]
+    [MapDerivedType<MultiSourceDerived2, MultiTargetDerived2>]
+    public static partial MultiTargetBase Map(MultiSourceBase source);
 }
 
 [Mapper]

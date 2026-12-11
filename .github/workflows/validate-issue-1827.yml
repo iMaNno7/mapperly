@@ -22,18 +22,18 @@ jobs:
         os:
           - ubuntu-latest
           - windows-latest
-          - macos-latest
+          - macos-15-intel
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 08902852473114f33a2a37cd771d846bc48f5495
+          ref: 29a3ba6aeda218e9dc37e6dfb946c053aebb3cde
       - uses: actions/setup-dotnet@v6
       - run: dotnet build /p:TreatWarningsAsErrors=true
       - run: dotnet test --no-build
 
   macos-upstream-baseline:
     name: macOS upstream baseline build and tests
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
         with:
@@ -48,7 +48,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 08902852473114f33a2a37cd771d846bc48f5495
+          ref: 29a3ba6aeda218e9dc37e6dfb946c053aebb3cde
       - uses: actions/setup-dotnet@v6
       - run: dotnet tool restore
       - run: dotnet csharpier check .
@@ -60,7 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 08902852473114f33a2a37cd771d846bc48f5495
+          ref: 29a3ba6aeda218e9dc37e6dfb946c053aebb3cde
       - run: sudo apt-get update && sudo apt-get install -y zipmerge
       - uses: actions/setup-dotnet@v6
       - run: dotnet tool restore
@@ -76,7 +76,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 08902852473114f33a2a37cd771d846bc48f5495
+          ref: 29a3ba6aeda218e9dc37e6dfb946c053aebb3cde
       - uses: actions/setup-dotnet@v6
       - run: dotnet tool restore
       - uses: actions/download-artifact@v8
@@ -99,7 +99,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 08902852473114f33a2a37cd771d846bc48f5495
+          ref: 29a3ba6aeda218e9dc37e6dfb946c053aebb3cde
       - run: apk add --no-cache bash icu-libs krb5-libs libgcc libintl libssl3 libstdc++ zlib
       - run: rm global.json
       - uses: actions/setup-dotnet@v6
@@ -125,7 +125,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 08902852473114f33a2a37cd771d846bc48f5495
+          ref: 29a3ba6aeda218e9dc37e6dfb946c053aebb3cde
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '8.0.1xx'
@@ -161,7 +161,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: iMaNno7/mapperly
-          ref: 08902852473114f33a2a37cd771d846bc48f5495
+          ref: 29a3ba6aeda218e9dc37e6dfb946c053aebb3cde
           path: feature
       - run: apt-get update && apt-get install -y llvm unzip zipmerge
       - run: rm global.json baseline/global.json feature/global.json
@@ -292,23 +292,23 @@ jobs:
               report_path.write_text(report)
               print(f"{checkout}: {report.strip().replace(chr(10), '; ')}")
           PY
-      # Reverse the first run's baseline-first order to check runner drift.
+      # Run baseline first; use the opposite order in a follow-up if runner drift warrants it.
+      - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*ExceptionThrowBenchmarks*'
+        env:
+          MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.baseline
+        working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
+      - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*SourceGeneratorBenchmarks*' --exporters json
+        env:
+          MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.baseline
+        working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
       - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*ExceptionThrowBenchmarks*'
         env:
           MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.feature
         working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
       - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*SourceGeneratorBenchmarks*' --exporters json
         env:
-          MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.baseline
+          MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.feature
         working-directory: feature/benchmarks/Riok.Mapperly.Benchmarks
-      - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*ExceptionThrowBenchmarks*'
-        env:
-          MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.baseline
-        working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
-      - run: dotnet ../../artifacts/bin/Riok.Mapperly.Benchmarks/release/Riok.Mapperly.Benchmarks.dll --filter '*SourceGeneratorBenchmarks*' --exporters json
-        env:
-          MapperlyNugetPackageVersion: 0.0.1-dev.${{ github.run_id }}.baseline
-        working-directory: baseline/benchmarks/Riok.Mapperly.Benchmarks
       - run: |
           python3 - <<'PY'
           import csv
@@ -316,6 +316,7 @@ jobs:
 
           expected = {
               "MapDerivedType",
+              "MapTwoDerivedTypes",
               "MapMultipleDerivedTypes",
               "UpdateMultipleDerivedTypes",
               "MapSimple",
